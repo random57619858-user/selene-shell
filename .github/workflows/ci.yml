@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: sintaxis sh
+        run: |
+          for f in install.sh uninstall.sh run.sh scripts/*.sh; do
+            sh -n "$f" || exit 1
+          done
+
+      - name: shellcheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          shellcheck -S error install.sh uninstall.sh run.sh scripts/*.sh
+
+      - name: python
+        run: |
+          python3 -m py_compile scripts/*.py
+
+      - name: nada gordo versionado
+        run: |
+          big=$(git ls-files -z | xargs -0 du -k 2>/dev/null | awk '$1 > 2048 {print $1 " KB " $2}')
+          if [ -n "$big" ]; then
+            echo "archivos demasiado grandes en el repo:"
+            echo "$big"
+            exit 1
+          fi
+
+      - name: nadie commitea wallpapers
+        run: |
+          if git ls-files | grep -q '^wallpapers/'; then
+            echo "wallpapers/ no debe versionarse"
+            exit 1
+          fi
